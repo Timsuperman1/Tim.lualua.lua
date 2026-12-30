@@ -81,3 +81,27 @@ b = 4,
 
 table.count(testtable)
 ```
+
+## ModelPart:deepCopy
+
+```lua
+  models.model:deepCopy()
+```
+
+## isColliding
+If vector3 is inside of a block
+
+```lua
+isColliding(vec(0,0,0))
+```
+
+## logOnce
+Logs a value once unless value changed
+
+```lua
+function events.tick()
+  logOnce(player:isCrouching())
+end
+```
+
+
