@@ -8,9 +8,9 @@
 ---@overload fun(x: number, y: number, z: number): Vector3
 ---@overload fun(v: Vector3): Vector3
 function parseArgs(...)
-    local Parsed = type(...):find("Vector") and ... or select("#",...) == 1 and vec(...,...,...) or vec(...)
-    return Parsed
+    return select("#",...) == 1 and vec(...,...,...) or vec(0,0,0):set(...)
 end
+
 -- ❀ >---- ==[RNGVEC]== ----<❀ --
 -- Math.random Vectors
 -- Example usage:
@@ -24,15 +24,7 @@ end
 ---@overload fun(x:number, y:number, z:number):Vector3
 ---@overload fun(v: Vector3): Vector3
 function rngVec(...)
-    local newVec = parseArgs(...)
-    local random = math.random
-
-    newVec = newVec:scale(100)
-    return vec(
-        random(-newVec.x,newVec.x),
-        random(-newVec.y,newVec.y),
-        random(-newVec.z,newVec.z)
-    ):div(100,100,100)
+    return parseArgs(...):applyFunc(function(x) x = x * 100 return math.random(-x,x) / 100 end)
 end
 
 -- ❀ >---- ==[math.rngFloat]== ----<❀ --
@@ -44,6 +36,7 @@ end
 ---math.random with allows for float values
 ---@param min integer
 ---@param max integer
+---@return number
 function rngFloat(min,max)
     return math.random(min*10,max*10)/10
 end
@@ -79,6 +72,7 @@ end,"Math.trueTime_Render")
 
 ---Gets the trueTime so math.lerp() is smooth
 ---@param time integer
+---@return number
 function math.trueTime(time)
     return Alpha * time
 end
@@ -157,6 +151,7 @@ end
 
 ---Parse a string to a vector
 ---@param str string
+---@return Vector3
 function figuraMetatables.VectorsAPI.__index.parseString(str)
     local ParsedNum = {}
     for num in str:gmatch("[-.%d]+") do
@@ -189,3 +184,83 @@ function table.count(tbl)
     end
     return count
 end
+
+-- ❀ >---- ==[deepCopy]== ----<❀ --
+--Copies a part and all it's children
+--Example useage:
+
+--[[
+    models.model.root:deepCopy():moveTo(models.model.root2)
+]]
+
+do
+    local mt = figuraMetatables.ModelPart
+    local oldIndex = mt.__index
+
+    ---DeepCopies a parent and it's children
+    ---@param part ModelPart
+    ---@return ModelPart
+    local function deepcopy(part)
+        local copy = part:copy(part:getName())
+        for _, child in ipairs(part:getChildren()) do
+            copy:removeChild(child)
+            deepcopy(child):moveTo(copy)
+        end
+        return copy
+    end
+
+    function mt.__index(self,key)
+        return key == "deepCopy" and deepcopy or oldIndex(self,key)
+    end
+end
+
+-- ❀ >---- ==[isColliding]== ----<❀ --
+--Checks if the position is colliding with a block
+--Example useage:
+
+--[[
+    isColliding(vec(0,0,0))
+]]
+
+
+---Checks if the object is colliding with a block
+---@param pos Vector3
+---@return boolean
+function isColliding(pos)
+    local block = world.getBlockState(pos)
+    if block:isAir() then return false end
+    if block:isFullCube() then return true end
+
+    local shape = block:getOutlineShape()
+    if not shape[1] then return false end
+
+    ---@cast pos Vector3
+    local offset = pos % 1
+    return not not raycast:aabb(offset, offset, shape)
+end
+
+-- ❀ >---- ==[logOnce]== ----<❀ --
+--Logs a value once unless the value changes
+--(Basically only for debug)
+
+--[[
+    logOnce(player:isCrouching())
+]]
+
+---@type table<string,any>
+local logged = {}
+
+---@return string
+local function traceback()
+    return ({pcall(function() error("", 4) end)})[2]:match("stack traceback:.+$")
+end
+
+---Logs a value once unless changed
+function logOnce(...)
+    local source = traceback():match("%d+:.-(%d+):")
+    if ... ~= logged[source] then
+        log(...)
+        logged[source] = ...
+    end
+end
+printOnce = logOnce
