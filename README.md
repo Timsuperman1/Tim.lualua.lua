@@ -85,7 +85,7 @@ table.count(testtable)
 ## ModelPart:deepCopy
 
 ```lua
-  models.model:deepCopy()
+models.model:deepCopy()
 ```
 
 ## isColliding
