@@ -8,7 +8,7 @@
 ---@overload fun(x: number, y: number, z: number): Vector3
 ---@overload fun(v: Vector3): Vector3
 function parseArgs(...)
-    return select("#",...) == 1 and vec(...,...,...) or vec(0,0,0):set(...)
+    return type(...) == "Vector3" and ... or select("#",...) == 1 and vec(...,...,...) or vec(...)
 end
 
 -- ❀ >---- ==[RNGVEC]== ----<❀ --
